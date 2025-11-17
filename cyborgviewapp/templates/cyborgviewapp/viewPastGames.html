@@ -1,0 +1,53 @@
+<!-- Template that displays past games and allows user to delete games -->
+{% extends "./navBar.html" %}
+{% load static %}
+{% block extraCSS %}
+<link rel="stylesheet" type="text/css" href="{% static 'cyborgviewapp/css/pastGames.css' %}">
+{% endblock %}
+{% block mainBody %}
+<!-- Iterate through all games and display the information -->
+<h1>Previous Training Runs</h1>
+<table class="tableStyle">
+    <thead>
+        <tr>
+            <th>Run ID</th>
+            <th>Run Name</th>
+            <th>Number of Episodes</th>
+            <th>Number of Steps</th>
+            <th>Created At (UTC)</th>
+            <th>Analyze</th>
+            <th>Delete Game</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for game in pastGames %}
+
+            <tr>
+                <td>{{game.id}}</td>
+                <td>{{game.name}}</td>
+                <td>{{game.numEps}}</td>
+                <td>{{game.numSteps}}</td>
+                <td>{{game.date}}</td>
+                <td>
+                    <form action="{% url 'analyzeGame'%}" method="post">
+                        {% csrf_token %}
+                        <button type="submit" class="submitButton">Analyze Run</button>
+                        <!-- Hidden input fields to include in POST data -->
+                        <input type="hidden" name="gameId" value="{{ game.id }}">
+                    </form>                   
+                </td>
+                <td>
+                <!-- Button to delete corresponding game  -->
+                <form action="{% url 'viewPastGames' %}" method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="gameId" value="{{ game.id }}">
+                    <input type="hidden" name="deleteGame">
+                    <button type="submit" class="submitButton">Delete Run</button>
+                </form>
+                </td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{{message}}
+{% endblock %}

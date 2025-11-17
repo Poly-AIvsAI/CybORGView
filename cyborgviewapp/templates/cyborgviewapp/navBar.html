@@ -1,0 +1,63 @@
+<!-- Navigation bar (ref w3schools) that is used as template for every template -->
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="stylesheet" type="text/css" href="{% static 'cyborgviewapp/css/navigation.css' %}">
+    {% block extraCSS %}
+    {% endblock %}
+    {% block title %}
+    <title>cyborgviewapp</title>
+    {% endblock %}
+  
+</head>
+  <body>
+    <ul>
+        <ul>
+          <li class="dropdown">
+            <a href="javascript:void(0)" class="dropbtn">Main</a>
+            <div class="dropdown-content">
+              <a href="{% url 'mainPage' %}">Go to Main Page</a>
+            </div>
+          </li>
+        
+          <li class="dropdown">
+            <a href="javascript:void(0)" class="dropbtn">Train</a>
+            <div class="dropdown-content">
+              <a href="{% url 'startGame' %}">Start New Training Run</a>
+            </div>
+          </li>
+        
+          <li class="dropdown">
+            <a href="javascript:void(0)" class="dropbtn">Analyze</a>
+            <div class="dropdown-content">
+              <a href="{% url 'viewPastGames' %}">Analyze Previous Games</a>
+            </div>
+          </li>
+      
+          <li class="dropdown">
+            <a href="javascript:void(0)" class="dropbtn">About Us</a>
+            <div class="dropdown-content">
+              <a href="{% url 'aboutUs' %}">About Us</a>
+            </div>
+          </li>
+            <li class="dropdown">
+            <a href="javascript:void(0)" class="dropbtn">References</a>
+            <div class="dropdown-content">
+              <a href="{% url 'references' %}">References</a>
+            </div>
+          </li>
+          {% block extraChoices %}
+          {% endblock %}
+          <li class="dropdown" style="float: right">
+            <a href="javascript:void(0)" class="dropbtn">Logout</a>
+            <div class="dropdown-content">
+              <a href="{% url 'login' %}">Logout</a>
+            </div>
+          </li>
+        </ul>
+      </ul>
+    {% block mainBody %}
+    {% endblock %}
+  </body>
+  </html>

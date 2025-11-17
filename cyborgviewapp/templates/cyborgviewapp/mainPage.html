@@ -1,0 +1,37 @@
+{% extends "./navBar.html" %}
+{% block extraCSS %}
+<style>
+    .mainPageUL {
+        all: unset;
+        display: block;
+        margin-left: 20px;       
+        padding-left: 20px;
+        list-style-type: disc;
+        margin-top: 1em;
+        margin-bottom: 1.2em;
+        padding-bottom: 3em;
+    }
+    .parentDiv {
+        margin-left: 20px;
+        margin-right: 20px;
+
+    }
+</style>
+{% endblock %}
+{% block mainBody %}
+<div class="parentDiv">
+    <h1>CybORGView</h1>
+
+    <p>
+    CybORGView is a web interface for configuring, executing, and analyzing reinforcement learning
+    experiments in a simulated cyber-defense environment. The navigation bar provides access to:
+    </p>
+
+    <ul class="mainPageUL">
+        <li><strong>Train</strong>: Launch new training runs with configurable parameters.</li>
+        <li><strong>Analyze</strong>: Examine completed runs through high-level metrics or granular inspection.</li>
+        <li><strong>References</strong>: Access system information and supporting documentation.</li>
+    </ul>
+    <p class="messageStyle" style="color: green;">{{message}}</p>
+</div>
+{% endblock %}

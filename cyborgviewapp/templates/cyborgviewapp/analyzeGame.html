@@ -1,0 +1,359 @@
+<!-- Template to analyze a specific game -->
+{% extends "./navBar.html" %}
+{% block extraCSS %}
+<!-- Getting chartJS library from CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    .parentContainer {
+        display: grid;
+        grid-template-columns: repeat(20, 1fr); /* Adjusted to 20 columns */
+        grid-template-rows: repeat(20, 1fr);    /* Adjusted to 20 rows */
+        height: 90vh;
+        width: 100%;
+    }
+    .title{
+        grid-column-start: 1;
+        grid-column-end: 21;
+        grid-row-start: 1;
+        grid-row-end:2;
+        /* Center content using Flexbox */
+        display: flex;
+        justify-content: center; /* Center horizontally */
+        align-items: center; /* Center vertically */
+    }
+    .formStepMode{
+        grid-column-start: 19;
+        grid-column-end: 21;
+        grid-row-start: 1;
+        grid-row-end: 2;
+        display: flex;
+        justify-content: center; /* Center horizontally */
+        align-items: center; /* Center vertically */
+    }
+    .rewardChartContainer {
+        margin-top:2%;
+        grid-column-start: 2;
+        grid-column-end: 20;
+        grid-row-start: 2;
+        grid-row-end: 12;
+        outline: 1px solid black;
+        resize:both;
+        /* overflow: auto; */
+        overflow: hidden;
+        display: flex;
+        justify-content: center; /* Center horizontally */
+        align-items: center; /* Center vertically */
+    }
+    .rewardChart {
+        max-width:100%;
+        max-height:100%;
+    }
+    .blueActionChartContainer {
+        margin-top:2%;
+        outline: 1px solid black;
+        resize:both;
+        /* overflow: auto; */
+        overflow: hidden;
+        display: flex;
+        justify-content: center; /* Center horizontally */
+        align-items: flex-start;
+        height: 100%;
+    }
+    .blueActionPieContainer {
+        margin-top:2%;
+        outline: 1px solid black;
+        resize:both;
+        /* overflow: auto; */
+        overflow: hidden;
+        display: flex;
+        justify-content: center; /* Center horizontally */
+        align-items: flex-start;
+        height: 100%;
+    }
+    .blueEpisodeSelector {
+        grid-row-start:20;
+        grid-column-start:1;
+        grid-column-end:21;
+        display: flex;
+        justify-content: center; /* Center horizontally */
+        align-items: center; /* Center vertically */       
+    }
+    .bottomChartContainer{
+        grid-column-start: 2;
+        grid-column-end: 20;
+        grid-row-start: 12;
+        grid-row-end: 20;
+
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        align-items: start;
+        height: 35vh;
+    }
+</style>
+{% endblock %}
+{% block mainBody %}
+<!-- Parent container for placing graphs/components properly -->
+<div class="parentContainer">
+    <!-- Title and button to go to "step view" -->
+    <h3 class="title">Game Analysis for Game: {{gameName}}</h3>
+    <form method="POST" action="{% url 'stepView'%}" class="formStepMode">
+        {% csrf_token %}
+        <input type="hidden" name="gameId" value="{{gameId}}">
+        <input type="submit" value="Step Mode">
+    </form>
+    <!-- Reward chart (showing rewards/episode) -->
+    <div class="rewardChartContainer">
+        <canvas id="rewardChart" class="rewardChart"></canvas>
+        <select id="rewardSelector" style="align-self: center;">
+            <option value="line">Line</option>
+            <option value="bar">Bar</option>
+            <option value="radar">Radar</option>
+            <option value="doughnut">Doughnut</option>
+            <option value="polarArea">Polar Area</option>
+            <option value="bubble">Bubble</option>
+            <option value="scatter">Scatter</option>
+            <option value="pie">Pie</option>
+        </select>
+    </div>
+<div class="bottomChartContainer">
+    <!-- Blue action chart to show blue actions taken per step in a given episode -->
+    <div class="blueActionChartContainer">
+        <canvas id="blueActionChart" class="blueActionChart"></canvas>
+        <select id="blueActionSelector" style="align-self: center;">
+            <option value="line">Line</option>
+            <option value="bar">Bar</option>
+            <option value="radar">Radar</option>
+            <option value="doughnut">Doughnut</option>
+            <option value="polarArea">Polar Area</option>
+            <option value="bubble">Bubble</option>
+            <option value="scatter">Scatter</option>
+            <option value="pie">Pie</option>
+        </select>  
+    </div>
+    <!-- Blue action pie chart to show all actions taken in an episode -->
+    <div class="blueActionPieContainer">
+        <canvas id="blueActionPieChart" class="blueActionPieChart"></canvas>
+    </div>
+</div>
+    <!-- Dropdown to select episode to analyze for action charts. Goes back to view and regenerates with selected episode -->
+    <form method="POST" class="blueEpisodeSelector" id="blueEpisodeFormSelect">
+        {% csrf_token %}
+        <input type="hidden" name="gameId" value="{{stateTrackerObj.gameID}}">
+        <input type="hidden" name="gameName" value="{{stateTrackerObj.gameName}}">
+        <select id="blueActionEpNumber" name="blueActionEpNumber" >
+            {% for episode in stateTrackerObj.episodes %}
+            {% if forloop.counter == stateTrackerObj.actionReturnNumber %}
+            <option value="{{forloop.counter}}" selected>Episode: {{forloop.counter}}</option>
+            {% else %}
+            <option value="{{forloop.counter}}">Episode: {{forloop.counter}}</option>
+            {% endif %}
+            {% endfor %}
+        </select>
+    </form> 
+</div>
+<script>
+//Variable for reward type (line by default)
+let rewardType='line';
+//Function to create a pie chart for action frequencies
+function createActionPieChart(dataset,labels,chartTitle,element)
+{
+    const ctx = element;
+    const actionsPieChart = new Chart(ctx, {
+        type: 'pie', //Pie chart type
+        data: {
+            labels: labels, //Labels for each wedge
+            datasets: [{
+                label: 'Action Frequencies',
+                data: dataset, //Frequencies for each action
+                //Different colors for each wedge
+                backgroundColor: [
+                    'rgba(75, 192, 192, 0.2)',
+                    'rgba(153, 102, 255, 0.2)',
+                    'rgba(255, 159, 64, 0.2)',
+                    'rgba(255, 99, 132, 0.2)',
+                    'rgba(54, 162, 235, 0.2)',
+                    'rbga(255, 206, 86, 0.2)'
+                ],
+                borderColor: [
+                    'rgba(75, 192, 192, 1)',
+                    'rgba(153, 102, 255, 1)',
+                    'rgba(255, 159, 64, 1)',
+                    'rgba(255, 99, 132, 1)',
+                    'rgba(54, 162, 235, 1)',
+                    'rbga(255, 206, 86, 1)'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            plugins: {
+                responsive: true,
+                maintainAspectRatio: false,
+                //Display legend
+                legend: {
+                    display: true
+                },
+                //Display title
+                title: {
+                    display: true,
+                    text: 'Frequency of Actions Taken'
+                }
+            }
+        }
+    });
+}
+//Function to create chart for actions over an episode
+function createActionChart(dataset, chartTitle, element, chartType) {
+    //Get unique actions and create a mapping from action names to indices
+    const uniqueActions = [...new Set(dataset)];
+    const actionMap = uniqueActions.reduce((acc, action, index) => {
+        acc[action] = index;
+        return acc;
+    }, {});
+
+    //Create data points with x as step number and y as the index of the action (ref chatGPT)
+    const data = dataset.map((action, index) => ({
+        x: index + 1,  //Step numbers on the x-axis
+        y: actionMap[action]  //Action index on the y
+    }));
+
+    const ctx = element;
+    const actionsChart = new Chart(ctx, {
+        type: chartType,
+        data: {
+            datasets: [{
+                label: 'Actions Taken',
+                data: data,  //Array of actions to be graphed
+                backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                borderColor: 'rgba(75, 192, 192, 1)',
+                borderWidth: 1,
+                pointRadius: 3  //Point size
+            }]
+        },
+        options: {
+            scales: {
+                x: {
+                    type: 'linear',
+                    position: 'bottom',
+                    ticks: {
+                        stepSize: 1,  //Step size 1 for this
+                        callback: function(value) {
+                            return value;  //Show step number
+                        }
+                    }
+                },
+                y: {
+                    ticks: {
+                        callback: function(value) {
+                            return uniqueActions[value];  //Map action indices to action names (ref ChatGPT)
+                        },
+                        autoSkip: true  //Skip labels to avoid overlap
+                    },
+                    title: {
+                        display: true,
+                        text: 'Action'  //T label
+                    }
+                }
+            },
+            plugins: {
+                responsive: true,
+                maintainAspectRatio: false,
+                legend: { display: false },
+                title: {
+                    display: true,
+                    text: chartTitle
+                }
+            }
+        }
+    });
+    return actionsChart;
+}
+//Function to create reward chart
+function createChart(dataset,chartTitle,element,chartType)
+{
+    // Safely embed Django data into JavaScript
+    const rewards = JSON.parse('{{ stateTrackerObj.returnEpisodeRewards | escapejs }}');
+    const episodes = rewards.map((_, index) => index + 1);  //So episodes start at 1
+    const ctx = element;
+
+    const rewardChart = new Chart(ctx, {
+        type: chartType,
+        data: {
+            labels: episodes,
+            datasets: [{
+                label: 'Rewards',
+                data: rewards,
+                borderColor: 'rgba(75, 192, 192, 1)',
+                backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                borderWidth: 1
+            }]
+        },
+        //Begin at 0 for both x and y
+        options: {
+            scales: {
+                x: {
+                    beginAtZero: true
+                },
+                y: {
+                    beginAtZero: true
+                }
+            },
+            //Don't display legend (just point specifying it's for rewards), but display title
+            plugins:{
+                legend:{
+                    display: false
+                },
+                title:{
+                    display:true,
+                    text: "Rewards per Episode",
+                    font:{
+                        size:20
+                    }
+                }
+            }
+        }
+    });
+    return rewardChart;
+}
+//Get the reward data
+const rewardData = '{{stateTrackerObj.returnEpisodeRewards | escapejs }}';
+//Get the title and the canvas element for the reward chart
+const rewardTitle= "Rewards per Episode";
+const rewardElement=document.getElementById('rewardChart').getContext('2d');
+//Listener for for reward chart dropdown to change its type
+document.getElementById('rewardSelector').addEventListener('change', function() {
+    const newType = this.value;
+    rewardChart.destroy(); //Destroy the current chart instance
+    rewardChart = createChart(rewardData,rewardTitle,rewardElement,newType); //Create a new chart with the selected type
+});
+//Get the action data
+const blueActionData = JSON.parse('{{stateTrackerObj.returnBlueActions | escapejs }}');
+//Get title and canvas element for action chart
+const blueActionTitle= "Blue Actions Per Step";
+const blueActionElement=document.getElementById('blueActionChart').getContext('2d');
+//Count the frequency of each action for pie chart (ref chatGPT for help with this one)
+let blueActionCounts = blueActionData.reduce((acc, action) => {
+    acc[action] = (acc[action] || 0) + 1;
+    return acc;
+}, {});
+//Extract labels and data for the pie chart
+const blueActionLabels = Object.keys(blueActionCounts);
+const blueActionPieElement = document.getElementById('blueActionPieChart').getContext('2d');
+blueActionCounts = Object.values(blueActionCounts);
+//Listener for action chart dropdown to change its type
+document.getElementById('blueActionSelector').addEventListener('change', function() {
+    const newType = this.value;
+    actionChart.destroy(); // Destroy the current chart instance
+    actionChart = createActionChart(blueActionData,blueActionTitle,blueActionElement,newType); // Create a new chart with the selected type
+});
+//Create the charts
+let rewardChart=createChart(rewardData,rewardTitle,rewardElement,rewardType);
+let actionChart=createActionChart(blueActionData,blueActionTitle,blueActionElement,rewardType);
+let rewardPieChart=createActionPieChart(blueActionCounts,blueActionLabels,blueActionTitle,blueActionPieElement);
+//Listener for episode dropdown to change episode - submit form to get new episode passed in from view
+document.getElementById('blueActionEpNumber').addEventListener('change', function() {
+    document.getElementById('blueEpisodeFormSelect').submit();
+});
+</script>
+{% endblock %}

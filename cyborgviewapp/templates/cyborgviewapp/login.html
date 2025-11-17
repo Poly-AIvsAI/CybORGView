@@ -1,0 +1,21 @@
+{% load static %}
+<html>
+    
+<head>
+  <link rel="stylesheet" type="text/css" href="{% static 'cyborgviewapp/css/login.css' %}">
+  <!-- <link href="https://fonts.googleapis.com/css?family=Ubuntu" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="path/to/font-awesome/css/font-awesome.min.css"> -->
+  <title>Get Started</title>
+
+</head>
+
+<body>
+  <div class="main" id="main" name="login">
+    <p class="sign" align="center">Welcome to CybORGView</p>
+    <form class="form1" method="GET" action="{% url 'mainPage' %}">
+      <input type="submit" class="submit" align="center" value="Get Started">        
+    </form>  
+    </div>
+</body>
+</html>

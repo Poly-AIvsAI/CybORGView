@@ -1,0 +1,234 @@
+{% extends "./navBar.html" %}
+{% load static %}
+{% block extraCSS %}
+<link rel="stylesheet" type="text/css" href="{% static 'cyborgviewapp/css/stepView.css' %}">
+<style>
+    .parentContainer{
+        display:grid;
+        place-items:center;
+        height:80vh;
+    }
+    .stateContainer {
+        margin-top:2%;
+        text-align: center;
+        border: 1px solid black;
+    }
+
+    .subnetContainer {
+        display: grid;
+        place-items: center;
+        border: 1px solid black;
+        padding-bottom: 1%;
+        padding-top:1%;
+    }
+    /* Use CSS for the table (looks more professional than HTML table element) */
+    .table {
+        display: flex; /* Use flexbox layout */
+        flex-wrap: wrap; /* Allow items to wrap if necessary */
+        gap: 20px; /* Gap between hosts */
+        justify-content: center; /* Center the items horizontally */
+    }
+
+    .cell {
+        border: 1px solid black;
+        padding: 10px; /* Padding inside each host */
+        flex: 0 1 auto; /* Allow items to grow and shrink as needed */
+        min-width: 150px;
+    }
+    table, th, td{
+        border: 1px solid black;
+        text-align: center;
+    }
+    th,td{
+        padding:5px;
+    }
+    .stepDataContainer{
+        margin-top:1%;
+        display: grid;
+        place-items: center;
+    }
+    .stepData{
+        width:80vw;
+    }
+    /* CSS for slider (ref ChatGPT mostly) */
+    .formContainer{
+        margin-top:2%;
+        width:100%;
+        display:grid;
+        place-items:center;
+    }
+    .sliderContainer {
+    display: flex;
+    align-items: center;
+    margin-bottom: 15px;
+    width:80%;
+    }
+
+    .sliderLabel {
+        margin-right: 10px;
+        text-align: right;
+        width:19%;
+    }
+
+    .sliderWrapper {
+        display: flex;
+        align-items: center;
+        width: 100%;
+    }
+
+    .sliderWrapper input[type="range"] {
+        width: 100%;
+        margin: 0 10px;
+    }
+
+    .sliderButton {
+        background-color: #007bff;
+        color: white;
+        border: none;
+        padding: 5px 10px;
+        cursor: pointer;
+        font-size: 16px;
+        border-radius: 4px;
+        transition: background-color 0.3s ease;
+    }
+
+    .sliderButton:hover {
+        background-color: #0056b3;
+    }
+</style>
+{% endblock %}
+{% block mainBody %}
+<div class="parentContainer">
+<!-- Button to go back to analyze page (need POST information for view (for game being analyzed))  -->
+<form method="POST" action="{% url 'analyzeGame' %}" style="align-self: left">
+    {% csrf_token %}
+    <input type="hidden" name="gameId" value="{{stateTrackerObj.gameID}}">
+    <input type="hidden" name="gameName" value="{{stateTrackerObj.gameName}}">
+    <input type="submit" value="Go Back">
+</form>
+<h2 style="text-align:center">Game view for {{stateTrackerObj.gameName}}</h2>
+<div class="stateContainer">
+    <h3>Blue States</h3>
+    <!-- Loop through each subnet for the blue state -->
+    {% for subnet in stateTrackerObj.subnets %}
+        <div class="subnetContainer">
+            <div class="table">
+                <h3>Subnet {{forloop.counter}}: {{ subnet.name }}</h3>
+                <!-- Loop thrugh each host in subnet and display corresponding attributes -->
+                {% for host in stateTrackerObj.returnBlueHosts %}
+                    <div class="cell hostContainer">
+                        <div>Name: {{ host.name }}</div>
+                        <div>IP: {{ host.ip }}</div>
+                        <div>Activity: {{ host.activity }}</div>
+                        <div>Compromised: {{ host.compromised }}</div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endfor %}
+</div>
+
+<div class="stateContainer">
+    <h3>True States</h3>
+    <!-- Loop through all subnets for the true state -->
+    {% for subnet in stateTrackerObj.subnets %}
+            <div class="subnetContainer">
+                
+                <div class="table">
+                        <h3>Subnet {{forloop.counter}}: {{ subnet.name }}</h3>
+                        <!-- Loop through all true state hosts and display corresponding attributes -->
+                        {% for host in stateTrackerObj.returnTrueHosts %}
+                        <div class="cell hostContainer">
+                                <div>Name: {{ host.name }}</div>
+                                <!-- <div>IP: {{ host.ip }}</div> -->
+                                <div>Known: {{host.known}}</div>
+                                <div>Scanned: {{host.scanned}}</div>
+                                <div>Accessed: {{host.accessed}}</div>
+                        </div>
+                        {% endfor %}
+                </div>
+            </div>
+    {% endfor %}
+</div>
+<!-- Display information about the corresponding episode (reward, last actions, next actions) -->
+<div class="stepDataContainer">
+    <table class="stepData">
+        <tr>
+            <th>Step Reward</th>
+            <th>Last Blue Action</th>
+            <th>Last Red Action</th>
+            <th>Next Blue Action</th>
+            <th>Next Red Action</th>
+        </tr>
+        <tr>
+            <td>{{stateTrackerObj.reward}}</td>
+            <td>{{stateTrackerObj.lastBlueAction}}</td>
+            <td>{{stateTrackerObj.lastRedAction}}</td>
+            <td>{{stateTrackerObj.nextBlueAction}}</td>
+            <td>{{stateTrackerObj.nextRedAction}}</td>
+        </tr>
+    </table>
+</div>
+<!-- Sliders to change episode and step of game to be analyzed. Send both episode and step back to view to be displayed -->
+<form id="sliderForm" method="POST" class="formContainer">
+    {% csrf_token %}
+    <!-- Slider for changing the episode (ref CHATGPT for the styling) -->
+    <div class="sliderContainer">
+        <label for="episodeSlider" class="sliderLabel">Episode: <span id="episodeValue">{{ currentEpisode }}</span></label>
+        <div class="sliderWrapper">
+            <button type="button" class="sliderButton" onclick="changeSliderValue('episodeSlider', -1)">&#9664;</button>
+            <input type="range" id="episodeSlider" name="selectEpisodeNumber" min="1" max="{{maxEpisodes}}" value="{{currentEpisode}}">
+            <button type="button" class="sliderButton" onclick="changeSliderValue('episodeSlider', 1)">&#9654;</button>
+        </div>
+    </div>
+    <!-- Slider for the step (ref CHATGPT for the styling) -->
+    <div class="sliderContainer">
+        <label for="stepSlider" class="sliderLabel">Step: <span id="stepValue">{{ currentStep }}</span></label>
+        <div class="sliderWrapper">
+            <button type="button" class="sliderButton" onclick="changeSliderValue('stepSlider', -1)">&#9664;</button>
+            <input type="range" id="stepSlider" name="selectStepNumber" min="1" max="{{maxSteps}}" value="{{currentStep}}">
+            <button type="button" class="sliderButton" onclick="changeSliderValue('stepSlider', 1)">&#9654;</button>
+        </div>
+    </div>
+</form>
+</div>
+<script>
+    //Javscript to change the slider value and submit the form when the slider is changed 
+    const episodeSlider = document.getElementById('episodeSlider');
+    const stepSlider = document.getElementById('stepSlider');
+    const currentEpisodeSpan = document.getElementById('episodeValue');
+    const currentStepSpan = document.getElementById('stepValue');
+    const sliderForm = document.getElementById('sliderForm');
+    //Event to update current episode when slider is moved
+    episodeSlider.addEventListener('input', function() {
+        currentEpisodeSpan.textContent = episodeSlider.value;
+    });
+    //Event to update current step when slider is moved 
+    stepSlider.addEventListener('input', function() {
+        currentStepSpan.textContent = stepSlider.value;
+    });
+    //Event to submit form when episode is changed
+    episodeSlider.addEventListener('change', function() {
+        sliderForm.submit();
+    });
+    //Event to submit form when step is changed
+    document.getElementById('stepSlider').addEventListener('change', function() {
+        document.getElementById('sliderForm').submit();
+    });
+    //Function to dynamically change the slider value as it is being changed (ref ChatGPT for help with this one)
+    function changeSliderValue(sliderId, change) {
+        const slider = document.getElementById(sliderId);
+        let newValue = parseInt(slider.value) + change;
+        if (newValue >= parseInt(slider.min) && newValue <= parseInt(slider.max)) {
+            slider.value = newValue;
+            if (sliderId === 'episodeSlider') {
+                document.getElementById('episodeValue').textContent = newValue;
+                sliderForm.submit();
+            } else if (sliderId === 'stepSlider') {
+                document.getElementById('stepValue').textContent = newValue;
+                sliderForm.submit();
+            }
+        }
+    }
+</script>
+{% endblock %}

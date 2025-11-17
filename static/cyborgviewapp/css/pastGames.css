@@ -1,0 +1,70 @@
+.parentContainer {
+    max-width: 800px;
+    margin: 0 auto;
+    background: #fff;
+    padding: 20px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+}
+
+h1 {
+    text-align: center;
+    color: #333;
+    margin-bottom: 20px;
+}
+
+.tableStyle {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 25px 0;
+    font-size: 0.9em;
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+    border:3px solid black;
+}
+td,tr,th {
+    border:2px solid black;
+}
+
+.tableStyle thead tr {
+    background-color: #009879;
+    color: #ffffff;
+    text-align: left;
+}
+
+.tableStyle th,
+.tableStyle td {
+    padding: 12px 15px;
+}
+
+.tableStyle tbody tr {
+    border-bottom: 1px solid #dddddd;
+}
+
+.tableStyle tbody tr:nth-of-type(even) {
+    background-color: #f3f3f3;
+}
+
+.tableStyle tbody tr:last-of-type {
+    border-bottom: 2px solid #009879;
+}
+
+.tableStyle tbody tr:hover {
+    background-color: #f1f1f1;
+}
+
+.submitButton {
+    background-color: #009879;
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    text-align: center;
+    text-decoration: none;
+    display: inline-block;
+    font-size: 0.9em;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+.submitButton:hover {
+    background-color: #007f64;
+}

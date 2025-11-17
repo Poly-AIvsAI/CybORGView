@@ -1,0 +1,49 @@
+<!-- HTML to pass in parameters to start the game -->
+{% extends "./navBar.html" %}
+{% load static %}
+{% block extraCSS %}
+<link rel="stylesheet" type="text/css" href="{% static 'cyborgviewapp/css/playGame.css' %}">
+{% endblock %}
+{% block mainBody %}
+
+<style>
+    .agentTypeBox {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+</style>
+<div class="container">
+    <form method="POST">
+        {% csrf_token %}
+        <h1>Enter Parameters for a New Training Run</h1>
+        <div class="elementContainer">
+            <label for="gameName">Training Run Name:</label>
+            <input type="text" id="gameName" name="gameName" required>
+        </div>
+        <div class="elementContainer">
+            <label for="numEpisodes">Number of Episodes:</label>
+            <input type="number" id="numEpisodes" name="numEpisodes" value="100" required>
+        </div>
+        <div class="elementContainer">
+            <label for="numSteps">Number of Steps:</label>
+            <input type="number" id="numSteps" name="numSteps" value="32" required>
+        </div>
+        <div class="elementContainer">
+            <label for="batchSize">Batch Size:</label>
+            <input type="number" id="batchSize" name="batchSize" value="8" required>
+        </div>
+        <div class="elementContainer">
+            <label for="agentType">Agent Type:</label>
+            <select id="agentType" name="agentType" class="agentTypeBox" required>
+                <option value="PPO">PPO</option>
+                <option value="DQN">DQN</option>
+            </select>
+        </div>
+        <button type="submit">Start Training!</button>
+    </form>
+</div>
+
+{% endblock %}
