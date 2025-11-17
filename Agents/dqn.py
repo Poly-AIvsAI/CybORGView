@@ -2,9 +2,6 @@
 import numpy as np
 import random
 from collections import deque
-from keras.models import Sequential, load_model
-from keras.layers import Dense, Flatten
-from keras.optimizers import Adam
 from collections import deque
 import numpy as np
 import torch
